@@ -318,7 +318,16 @@ $('fTvs').querySelector('form').onsubmit = async e => {
     guardaTv((await r.json()).nome); $('fTvs').hidden = true; aviso('Nome salvo');
   } catch { aviso('Não consegui salvar o nome.'); }
 };
-pin && (pc || !SITE) ? entrar() : pedirPin();
+// QR code da TV: o link traz #IP-PIN e o controle entra sozinho
+function peloQr(){
+  const m = location.hash.match(/^#([\d.]+)-(\d{6})$/), ip = m && redeDeCasa(m[1]);
+  if (!ip) return false;
+  history.replaceState(null, '', location.pathname + location.search);   // o PIN nao fica no endereco
+  if (SITE) pc = ip;
+  pin = m[2]; $('fTvs').hidden = true; $('led').className = 'led'; entrar(); return true;
+}
+addEventListener('hashchange', peloQr);
+if (!peloQr()) pin && (pc || !SITE) ? entrar() : pedirPin();
 
 const vibra = () => navigator.vibrate && navigator.vibrate(12);
 const espera = ms => new Promise(r => setTimeout(r, ms));
