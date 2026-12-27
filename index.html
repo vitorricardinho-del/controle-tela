@@ -1,0 +1,412 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#1e2123">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Controle">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" href="icone-192.png">
+<title>Controle do PC</title>
+<style>
+:root{--corpo:#25282b;--tecla:#363a3e;--tecla2:#43484d;--txt:#eef0f1;--fraco:#a9b0b5;--verm:#d6372c}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+[hidden]{display:none!important}
+html{background:#8b9296}
+body{margin:0;min-height:100dvh;display:grid;place-items:center;padding:10px;
+ font:600 14px/1.2 "Segoe UI",Roboto,system-ui,sans-serif;color:var(--txt);user-select:none;-webkit-user-select:none}
+.controle{width:min(100%,330px);background:linear-gradient(90deg,#1b1d1f,var(--corpo) 9%,var(--corpo) 91%,#1b1d1f);
+ border-radius:44px 44px 56px 56px;padding:18px 24px 22px;display:grid;gap:11px;
+ box-shadow:0 18px 34px #0006,inset 0 1px 0 #ffffff2e}
+button{font:inherit;color:inherit;border:0;cursor:pointer;background:var(--tecla);border-radius:22px;min-height:42px;
+ display:grid;place-items:center;padding:0 6px;box-shadow:0 3px 0 #131516,inset 0 1px 0 #ffffff1c}
+button:active,button.on{background:var(--tecla2);transform:translateY(2px);box-shadow:0 1px 0 #131516}
+button:focus-visible,input:focus-visible{outline:3px solid #7cc4ff;outline-offset:2px}
+svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;pointer-events:none}
+.linha{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.redondo{width:48px;height:48px;border-radius:50%;padding:0}
+.power{background:var(--verm)}.power:active{background:#b32a21}
+.tv{width:112px;min-height:46px;font-size:18px;display:flex;align-items:center;justify-content:center;gap:10px}
+.led{width:9px;height:9px;border-radius:50%;background:#4a1512}
+.led.ok{background:#3ddc6b}.led.envia{background:#ff5a4a;box-shadow:0 0 9px #ff5a4a}
+.tres{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.app{min-height:36px;font-size:13px;border-radius:10px;background:#eceeef;color:#1c1e20}
+.app:active{background:#cfd3d5}
+
+.nav{position:relative;height:216px}
+.nav>.canto{position:absolute;width:46px;height:46px;border-radius:50%;padding:0}
+.c1{left:0;top:0}.c2{right:0;top:0}.c3{left:0;bottom:0}.c4{right:0;bottom:0}
+.roda{position:absolute;inset:13px 0;margin:auto;width:190px;height:190px;border-radius:50%;background:var(--tecla);
+ box-shadow:0 4px 0 #131516,inset 0 1px 0 #ffffff1c}
+.roda button{position:absolute;background:none;box-shadow:none;width:64px;height:60px;border-radius:26px}
+.roda button:active{background:var(--tecla2);transform:none}
+.roda .u{top:1px;left:63px}.roda .d{bottom:1px;left:63px}.roda .l{left:1px;top:65px}.roda .r{right:1px;top:65px}
+.roda .ok{left:60px;top:60px;width:70px;height:70px;border-radius:50%;background:var(--corpo);font-size:18px;box-shadow:inset 0 2px 5px #0009}
+.pad{position:absolute;inset:0 54px;border-radius:20px;background:#17191b;box-shadow:inset 0 2px 8px #000b;touch-action:none;
+ display:grid;place-items:center;text-align:center;color:var(--fraco);font-weight:500;font-size:13px;padding:12px}
+
+.meio{display:grid;grid-template-columns:58px 1fr 58px;gap:14px;align-items:center}
+.balanco{display:grid;background:var(--tecla);border-radius:29px;box-shadow:0 3px 0 #131516,inset 0 1px 0 #ffffff1c;text-align:center;overflow:hidden}
+.balanco button{background:none;box-shadow:none;height:46px;border-radius:0}
+.balanco button:active{background:var(--tecla2);transform:none}
+.balanco span{font-size:11px;color:var(--fraco)}
+#bPlay{width:60px;height:60px}
+.centro{display:grid;gap:9px;justify-items:center}
+.voz{background:#eceeef;color:#1c1e20;display:flex;align-items:center;justify-content:center;gap:3px;padding:0 11px 0 7px;font-size:14px;white-space:nowrap}.voz:active,.voz.on{background:#7cc4ff}
+.nums{display:grid;grid-template-columns:repeat(3,1fr);gap:9px 12px}
+.nums button{font-size:19px;min-height:40px}
+.nums .peq{font-size:12px}
+.cores{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;font-size:11px;color:var(--fraco);text-align:center}
+.cores button{width:100%;min-height:20px;height:20px;border-radius:8px;margin-bottom:5px}
+.cores label{display:block}
+[data-rep]{touch-action:none}
+
+.folha{position:fixed;inset:0;background:#0009;display:grid;place-items:end center;padding:12px;z-index:5}
+.folha form{width:min(100%,360px);background:#f2f3f4;color:#1c1e20;border-radius:26px;padding:20px;display:grid;gap:10px}
+.folha h2{margin:0;font-size:19px}.folha p{margin:0;font-weight:400;line-height:1.4}
+.folha button{background:#dfe2e4;box-shadow:none;border-radius:14px;min-height:48px;font-size:16px}
+.folha .forte{background:#1c1e20;color:#fff}.folha .perigo{background:var(--verm);color:#fff}
+input{font:inherit;font-size:18px;width:100%;padding:12px;border:2px solid #8b9296;border-radius:14px;background:#fff;color:#1c1e20;user-select:text;-webkit-user-select:text}
+#pin{font-size:28px;letter-spacing:.3em;text-align:center}
+.erro{color:#b3211a;min-height:1.4em}
+.instala{position:fixed;left:50%;bottom:12px;transform:translateX(-50%);display:flex;gap:8px;z-index:4;width:max-content}
+.instala button{background:#1c1e20;padding:0 18px;min-height:46px;border:1px solid #ffffff55}
+.folha ol{margin:0;padding-left:22px;font-weight:400;line-height:1.5}
+.folha #notaAnd{display:grid;gap:10px}.folha #notaAnd[hidden]{display:none}.folha #notaAnd li{margin-bottom:6px}
+#aviso{position:fixed;top:14px;left:50%;transform:translateX(-50%);background:#1c1e20;color:#fff;padding:10px 16px;border-radius:14px;z-index:9;width:max-content;max-width:90vw}
+
+/* celular em pe: o controle e a tela toda. --k acompanha o tamanho do aparelho */
+@media (max-width:600px) and (orientation:portrait){
+ :root{--sa:env(safe-area-inset-top,0px);--sb:env(safe-area-inset-bottom,0px);--k:min(100vw / 360, (100dvh - var(--sa) - var(--sb)) / 852)}
+ html,body{background:#1e2123;overscroll-behavior:none;overflow:hidden}
+ body{display:block;padding:0;height:100dvh;min-height:0}
+ .controle{width:100%;height:100dvh;border-radius:0;box-shadow:none;background:linear-gradient(#2a2e31,#1e2123);
+  gap:calc(var(--k)*11);grid-template-rows:auto auto 1fr auto auto auto;
+  padding:calc(var(--k)*14 + var(--sa)) calc(var(--k)*16) calc(var(--k)*14 + var(--sb))}
+ .controle svg{width:calc(var(--k)*27);height:calc(var(--k)*27)}
+ .controle button{min-height:0}
+ .redondo{width:calc(var(--k)*56);height:calc(var(--k)*56)}
+ .tv{width:calc(var(--k)*140);height:calc(var(--k)*54);font-size:calc(var(--k)*21);border-radius:calc(var(--k)*27)}
+ .tres{gap:calc(var(--k)*9)}
+ .app{height:calc(var(--k)*44);font-size:calc(var(--k)*15);border-radius:calc(var(--k)*13)}
+ .nav{height:auto;min-height:calc(var(--k)*236)}
+ .nav>.canto{width:calc(var(--k)*56);height:calc(var(--k)*56)}
+ .roda{inset:0;width:calc(var(--k)*234);height:calc(var(--k)*234)}
+ .roda button{width:34%;height:32%}
+ .roda .u,.roda .d{left:33%}.roda .l,.roda .r{top:34%}
+ .roda .ok{left:31%;top:31%;width:38%;height:38%;font-size:calc(var(--k)*23)}
+ .pad{inset:0 calc(var(--k)*66);font-size:calc(var(--k)*14)}
+ .meio{grid-template-columns:calc(var(--k)*72) 1fr calc(var(--k)*72)}
+ .balanco{border-radius:calc(var(--k)*36)}
+ .balanco button{height:calc(var(--k)*54)}
+ .balanco span{font-size:calc(var(--k)*12)}
+ #bPlay{width:calc(var(--k)*66);height:calc(var(--k)*66)}
+ .voz{height:calc(var(--k)*48);border-radius:calc(var(--k)*24);font-size:calc(var(--k)*16);padding:0 calc(var(--k)*14) 0 calc(var(--k)*9)}
+ .nums{gap:calc(var(--k)*8) calc(var(--k)*10)}
+ .nums button{height:calc(var(--k)*44);font-size:calc(var(--k)*22)}
+ .nums .peq{font-size:calc(var(--k)*14)}
+ .cores{font-size:calc(var(--k)*12)}
+ .cores button{height:calc(var(--k)*26);min-height:0;margin-bottom:calc(var(--k)*5)}
+ .instala{bottom:calc(var(--k)*64)}
+}
+:fullscreen .instala{display:none}
+</style>
+</head>
+<body>
+<main class="controle">
+ <div class="linha">
+  <button class="redondo power" id="bPower" aria-label="Energia"><svg viewBox="0 0 24 24"><path d="M12 3v9M6.5 6.8a8 8 0 1 0 11 0"/></svg></button>
+  <button class="tv" data-cmd="tv" aria-label="Abrir a tela da TV"><i class="led" id="led"></i>TV</button>
+  <button class="redondo" data-cmd="mudo" aria-label="Mudo"><svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9zM17 9.5l5 5M22 9.5l-5 5"/></svg></button>
+ </div>
+
+ <div class="tres">
+  <button class="app" data-cmd="youtube">YouTube</button>
+  <button class="app" data-cmd="netflix">Netflix</button>
+  <button class="app" data-cmd="prime">Prime</button>
+  <button class="app" data-cmd="crunchyroll">Crunchyroll</button>
+  <button class="app" data-cmd="disney">Disney+</button>
+  <button class="app" data-cmd="hbomax">HBO Max</button>
+ </div>
+
+ <div class="nav">
+  <div class="roda" id="roda">
+   <button class="u" data-cmd="cima" data-rep aria-label="Cima"><svg viewBox="0 0 24 24"><path d="M6 15l6-6 6 6"/></svg></button>
+   <button class="l" data-cmd="esquerda" data-rep aria-label="Esquerda"><svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg></button>
+   <button class="ok" data-cmd="ok">OK</button>
+   <button class="r" data-cmd="direita" data-rep aria-label="Direita"><svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></button>
+   <button class="d" data-cmd="baixo" data-rep aria-label="Baixo"><svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></button>
+  </div>
+  <div class="pad" id="pad" hidden>Arraste para mover<br>Toque para clicar<br>Dois dedos para rolar<br>Segure para botão direito</div>
+  <button class="canto c1" data-cmd="inicio" aria-label="Menu Iniciar"><svg viewBox="0 0 24 24"><path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z"/></svg></button>
+  <button class="canto c2" id="bMouse" aria-label="Mouse" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M6 3l12 10-5.5.8L9.500 19z"/></svg></button>
+  <button class="canto c3" data-cmd="voltar" aria-label="Voltar"><svg viewBox="0 0 24 24"><path d="M9 6L4 11l5 5M4 11h10a5 5 0 0 1 0 10h-2"/></svg></button>
+  <button class="canto c4" id="bTexto" aria-label="Teclado"><svg viewBox="0 0 24 24"><path d="M3 6h18v12H3zM7 10h.01M11 10h.01M15 10h.01M8 14h8"/></svg></button>
+ </div>
+
+ <div class="meio">
+  <div class="balanco">
+   <button data-cmd="vol+" data-rep aria-label="Aumentar volume"><svg viewBox="0 0 24 24"><path d="M12 6v12M6 12h12"/></svg></button><span>VOL</span>
+   <button data-cmd="vol-" data-rep aria-label="Diminuir volume"><svg viewBox="0 0 24 24"><path d="M6 12h12"/></svg></button>
+  </div>
+  <div class="centro">
+   <button class="redondo" id="bPlay" data-cmd="play" aria-label="Tocar ou pausar"><svg viewBox="0 0 24 24"><path d="M4 6l8 6-8 6zM16 6v12M20 6v12"/></svg></button>
+   <button class="voz" id="bVoz" aria-label="Pedir música por voz"><svg viewBox="0 0 24 24"><path d="M12 3a3 3 0 0 0-3 3v5a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3zM5.500 11a6.500 6.500 0 0 0 13 0M12 17.500V21"/></svg>Pedir música</button>
+  </div>
+  <div class="balanco">
+   <button data-cmd="proxima" aria-label="Próxima faixa"><svg viewBox="0 0 24 24"><path d="M6 15l6-6 6 6"/></svg></button><span>FAIXA</span>
+   <button data-cmd="anterior" aria-label="Faixa anterior"><svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></button>
+  </div>
+ </div>
+
+ <div class="nums">
+  <button data-cmd="1">1</button><button data-cmd="2">2</button><button data-cmd="3">3</button>
+  <button data-cmd="4">4</button><button data-cmd="5">5</button><button data-cmd="6">6</button>
+  <button data-cmd="7">7</button><button data-cmd="8">8</button><button data-cmd="9">9</button>
+  <button class="peq" data-cmd="tab">Tab</button><button data-cmd="0">0</button><button class="peq" data-cmd="apagar" data-rep>Apagar</button>
+ </div>
+
+ <div class="cores">
+  <label><button style="background:#d6372c" data-cmd="mini" aria-label="Mini: vídeo no canto"></button>Mini</label>
+  <label><button style="background:#2f9e4f" data-cmd="telacheia" aria-label="Tela cheia"></button>Tela cheia</label>
+  <label><button style="background:#e0b020" data-cmd="janelas" aria-label="Janelas"></button>Janelas</label>
+  <label><button style="background:#2f72c9" data-cmd="desktop" aria-label="Área de trabalho"></button>Desktop</label>
+ </div>
+</main>
+
+<div class="folha" id="fPin" hidden><form>
+ <h2>Conectar ao PC</h2><p>Digite o PIN que aparece na janela do controle no computador.</p>
+ <label id="lPc" hidden>Endereço do PC<input id="pc" inputmode="decimal" maxlength="40" autocomplete="off" placeholder="192.168.0.10"></label>
+ <label>PIN<input id="pin" inputmode="numeric" maxlength="6" autocomplete="off"></label>
+ <p class="erro" id="pinErro" role="alert"></p><button class="forte">Conectar</button>
+</form></div>
+
+<div class="folha" id="fPower" hidden><form>
+ <h2>Energia e tela</h2>
+ <button type="button" id="bCheia" data-fecha></button>
+ <button type="button" data-cmd="apagartela" data-fecha>Apagar a tela</button>
+ <button type="button" data-cmd="bloquear" data-fecha>Bloquear</button>
+ <button type="button" data-cmd="suspender" data-fecha>Suspender</button>
+ <button type="button" class="perigo" id="bDesl">Desligar em 30 segundos</button>
+ <button type="button" data-cmd="cancelar" data-fecha>Cancelar desligamento</button>
+ <button type="button" class="forte" data-fecha>Fechar</button>
+</form></div>
+
+<div class="folha" id="fTexto" hidden><form>
+ <h2>Digitar no PC</h2><p>O texto entra onde o cursor estiver no computador.</p>
+ <input id="texto" maxlength="500" autocomplete="off" aria-label="Texto">
+ <button class="forte">Enviar</button><button type="button" data-fecha>Fechar</button>
+</form></div>
+<div class="folha" id="fVoz" hidden><form>
+ <h2>Pedir música</h2>
+ <p>Toque no <b>microfone do teclado</b> e diga o nome da música ou do cantor. Ela toca no YouTube.</p>
+ <input id="voz" maxlength="200" autocomplete="off" enterkeyhint="search" aria-label="Música">
+ <button class="forte">Tocar</button><button type="button" data-fecha>Fechar</button>
+</form></div>
+<div class="instala" id="instala" hidden><button id="bInst">Pôr na tela inicial</button><button id="bInstNao" aria-label="Agora não">✕</button></div>
+<div class="folha" id="fInst" hidden><form>
+ <h2>Pôr na tela inicial</h2>
+ <ol id="passosIos" hidden><li>Abra esta página no <b>Safari</b>.</li><li>Toque em <b>Compartilhar</b>.</li><li>Escolha <b>Adicionar à Tela de Início</b>.</li></ol>
+ <ol id="passosAnd" hidden><li>No Chrome, abra o menu <b>⋮</b>.</li><li>Toque em <b>Adicionar à tela inicial</b> ou <b>Instalar app</b>.</li></ol>
+ <div id="notaAnd" hidden>
+  <ol><li>No Chrome, abra o menu <b>⋮</b> e toque em <b>Adicionar à tela inicial</b>.</li>
+  <li>Escolha <b>Criar atalho</b>.</li></ol>
+  <p>Abra sempre pelo ícone novo. No primeiro toque, a barra do Chrome some.</p>
+  </div>
+ <button type="button" data-fecha>Fechar</button>
+</form></div>
+<div id="aviso" role="status" hidden></div>
+
+<script>
+const $ = id => document.getElementById(id);
+let pin = '';
+try { pin = localStorage.getItem('pin') || ''; } catch {}
+// aberto de um site HTTPS: os comandos vao direto para o PC, pela rede de casa
+const SITE = location.protocol === 'https:';
+let pc = '';
+try { pc = localStorage.getItem('pc') || ''; } catch {}
+const url = rota => SITE ? `http://${pc}:8765${rota}` : rota;
+const redeDeCasa = t => {
+  const m = t.trim().match(/^(?:https?:\/\/)?(\d{1,3}(?:\.\d{1,3}){3})(?::8765)?\/?$/);
+  return m && /^(192\.168|10\.\d+|172\.(1[6-9]|2\d|3[01]))\./.test(m[1]) ? m[1] : '';
+};
+let tAviso, tLed;
+function aviso(t){ $('aviso').textContent = t; $('aviso').hidden = false; clearTimeout(tAviso); tAviso = setTimeout(() => $('aviso').hidden = true, 3000); }
+function pedirPin(msg){ $('led').className = 'led'; $('pinErro').textContent = msg || ''; $('fPin').hidden = false; (SITE && !pc ? $('pc') : $('pin')).focus(); }
+
+async function post(rota, dados){
+  try {
+    const r = await fetch(url(rota), {method:'POST', headers:{'X-Pin':pin,'Content-Type':'application/json'}, body:JSON.stringify(dados || {})});
+    return r.status;
+  } catch { return 0; }
+}
+async function enviar(dados){
+  $('led').className = 'led envia'; clearTimeout(tLed);
+  const s = await post('/cmd', dados);
+  tLed = setTimeout(() => $('led').className = s === 200 ? 'led ok' : 'led', 90);
+  if (s === 401) pedirPin('O PIN mudou. Digite de novo.');
+  else if (s === 429) aviso('Muitas tentativas. Espere 1 minuto.');
+  else if (s === 0) aviso('Sem conexão com o PC.');
+  else if (s !== 200) aviso('O Windows não aceitou esse comando agora.');
+  return s === 200;
+}
+async function entrar(){
+  const s = await post('/entrar');
+  if (s === 200){ $('led').className = 'led ok'; $('fPin').hidden = true; try { localStorage.setItem('pin', pin); if (SITE) localStorage.setItem('pc', pc); } catch {} }
+  else if (s === 0) pedirPin(SITE ? 'Sem conexão. Veja se o programa está aberto no PC, se você está no Wi-Fi de casa e se permitiu o acesso à rede local.' : 'Sem conexão com o PC. O programa está aberto?');
+  else pedirPin(s === 429 ? 'Muitas tentativas. Espere 1 minuto.' : 'PIN errado.');
+}
+$('fPin').querySelector('form').onsubmit = e => {
+  e.preventDefault();
+  if (SITE && !(pc = redeDeCasa($('pc').value))) return pedirPin('Confira o endereço do PC. Exemplo: 192.168.0.10');
+  pin = $('pin').value.replace(/\D/g,'') || pin; $('pin').value = ''; entrar();
+};
+$('lPc').hidden = !SITE; $('pc').value = pc;
+pin && (pc || !SITE) ? entrar() : pedirPin();
+
+const vibra = () => navigator.vibrate && navigator.vibrate(12);
+const espera = ms => new Promise(r => setTimeout(r, ms));
+document.querySelectorAll('[data-cmd]').forEach(b => {
+  const cmd = b.dataset.cmd;
+  if ('rep' in b.dataset){
+    // segurar repete; um envio por vez, para nao acumular fila
+    let vez = 0;
+    b.addEventListener('pointerdown', async e => {
+      if (e.button) return;
+      b.setPointerCapture(e.pointerId);
+      const minha = ++vez; vibra();
+      let ok = await enviar({cmd}); await espera(380);
+      while (ok && minha === vez){ ok = await enviar({cmd}); await espera(90); }
+    });
+    ['pointerup','pointercancel','lostpointercapture'].forEach(n => b.addEventListener(n, () => vez++));
+    b.addEventListener('click', e => { if (e.detail === 0) enviar({cmd}); });
+  } else b.addEventListener('click', () => { vibra(); enviar({cmd}); });
+});
+document.addEventListener('contextmenu', e => { if (e.target.tagName !== 'INPUT') e.preventDefault(); });
+document.querySelectorAll('[data-fecha]').forEach(b => b.addEventListener('click', () => b.closest('.folha').hidden = true));
+
+$('bPower').onclick = () => $('fPower').hidden = false;
+$('bDesl').onclick = async () => { if (await enviar({cmd:'desligar'})) aviso('Desligando em 30 s. Toque em Cancelar para parar.'); };
+$('bTexto').onclick = () => { $('fTexto').hidden = false; $('texto').focus(); };
+$('fTexto').querySelector('form').onsubmit = async e => {
+  e.preventDefault(); const t = $('texto').value;
+  if (t && await enviar({texto:t})){ $('texto').value = ''; aviso('Enviado'); }
+};
+$('bMouse').onclick = () => {
+  const on = $('pad').hidden;
+  $('pad').hidden = !on; $('roda').hidden = on;
+  $('bMouse').classList.toggle('on', on); $('bMouse').setAttribute('aria-pressed', on);
+};
+
+// voz: ouve direto se o navegador deixar; senao, usa o ditado do teclado do celular
+let tVoz;
+async function falar(frase){
+  clearTimeout(tVoz); frase = frase.trim(); if (!frase) return;
+  $('voz').value = ''; $('voz').blur(); $('fVoz').hidden = true; aviso('“' + frase + '”…');
+  try {
+    const r = await fetch(url('/cmd'), {method:'POST', headers:{'X-Pin':pin,'Content-Type':'application/json'}, body:JSON.stringify({voz:frase})});
+    if (r.ok) aviso((await r.json()).resposta);
+    else if (r.status === 401) pedirPin('O PIN mudou. Digite de novo.');
+    else aviso('Não consegui fazer isso agora.');
+  } catch { aviso('Sem conexão com o PC.'); }
+}
+const Ouvinte = window.isSecureContext && (window.SpeechRecognition || window.webkitSpeechRecognition);
+$('bVoz').onclick = () => {
+  vibra();
+  const digita = () => { $('fVoz').hidden = false; $('voz').focus(); };
+  if (!Ouvinte) return digita();
+  const o = new Ouvinte(); o.lang = 'pt-BR'; o.interimResults = false;
+  o.onstart = () => { $('bVoz').classList.add('on'); aviso('Ouvindo…'); };
+  o.onend = () => $('bVoz').classList.remove('on');
+  o.onresult = e => falar(e.results[0][0].transcript);
+  o.onerror = e => { if (e.error === 'no-speech') aviso('Não ouvi nada.'); else if (e.error !== 'aborted') digita(); };
+  o.start();
+};
+$('fVoz').querySelector('form').onsubmit = e => { e.preventDefault(); falar($('voz').value); };
+// ditado chega em blocos grandes: envia sozinho; digitado letra a letra espera o Enviar
+$('voz').addEventListener('input', e => {
+  clearTimeout(tVoz);
+  if (e.inputType !== 'insertText' || (e.data || '').length > 2) tVoz = setTimeout(() => falar($('voz').value), 1800);
+});
+
+// app instalavel
+if (window.isSecureContext && 'serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+let convite = null;
+const comoApp = matchMedia('(display-mode: standalone), (display-mode: fullscreen)').matches || !!navigator.standalone;
+const semConvite = () => { $('instala').hidden = true; try { localStorage.setItem('semConvite', '1'); } catch {} };
+let dispensou; try { dispensou = localStorage.getItem('semConvite'); } catch {}
+if (!comoApp && !dispensou && /Android|iPhone|iPad/.test(navigator.userAgent)) $('instala').hidden = false;
+addEventListener('beforeinstallprompt', e => { e.preventDefault(); convite = e; if (!dispensou) $('instala').hidden = false; });
+addEventListener('appinstalled', semConvite);
+// tela cheia sem instalar: ligada sozinha no Android. O Chrome so aceita o pedido
+// num toque, entao qualquer toque a traz de volta; para ficar sem ela, o botao em Energia e tela
+let querCheia = !comoApp && /Android/.test(navigator.userAgent);
+try { if (localStorage.getItem('cheia') === '0') querCheia = false; } catch {}
+const entraCheia = () => document.documentElement.requestFullscreen({navigationUI: 'hide'})
+  .catch(e => { if (++recusas === 3) aviso('Tela cheia recusada: ' + e.message); });
+let recusas = 0;
+const nomeCheia = () => { $('bCheia').textContent = querCheia ? 'Desligar tela cheia' : 'Ligar tela cheia'; };
+nomeCheia();
+$('bCheia').hidden = comoApp || !document.documentElement.requestFullscreen;
+$('bCheia').addEventListener('click', () => {
+  querCheia = !querCheia; nomeCheia();
+  try { localStorage.setItem('cheia', querCheia ? '1' : '0'); } catch {}
+  if (!querCheia && document.fullscreenElement) document.exitFullscreen();
+  if (querCheia) entraCheia();
+});
+addEventListener('pointerup', e => {
+  if (!querCheia || document.fullscreenElement || !document.documentElement.requestFullscreen
+      || comoApp || e.target.closest?.('#fInst,#instala,#fPower')) return;
+  entraCheia();
+}, true);
+$('bInstNao').onclick = semConvite;
+$('bInst').onclick = async () => {
+  if (convite){ convite.prompt(); const r = await convite.userChoice; convite = null; if (r.outcome === 'accepted') semConvite(); return; }
+  const ios = /iPhone|iPad/.test(navigator.userAgent);
+  $('passosIos').hidden = !ios; $('notaAnd').hidden = ios || window.isSecureContext; $('passosAnd').hidden = ios || !window.isSecureContext;
+  $('fInst').hidden = false; semConvite();
+};
+
+// touchpad
+const dedos = new Map(); let ax = 0, ay = 0, rol = 0, andou = 0, t0 = 0, multi = false, ocupado = false;
+async function descarrega(){
+  if (ocupado) return; ocupado = true;
+  while (true){
+    const x = Math.trunc(ax), y = Math.trunc(ay), r = Math.trunc(rol);
+    if (!x && !y && !r) break;
+    ax -= x; ay -= y; rol -= r;
+    let ok = true;
+    if (x || y) ok = await enviar({mover:[x,y]});
+    if (ok && r) ok = await enviar({rolar:r});
+    if (!ok){ ax = ay = rol = 0; break; }
+    await espera(12);
+  }
+  ocupado = false;
+}
+const pad = $('pad');
+pad.addEventListener('pointerdown', e => {
+  pad.setPointerCapture(e.pointerId);
+  if (!dedos.size){ andou = 0; t0 = Date.now(); multi = false; }
+  dedos.set(e.pointerId, [e.clientX, e.clientY]);
+  if (dedos.size > 1) multi = true;
+});
+pad.addEventListener('pointermove', e => {
+  const p = dedos.get(e.pointerId); if (!p) return;
+  const dx = e.clientX - p[0], dy = e.clientY - p[1];
+  dedos.set(e.pointerId, [e.clientX, e.clientY]);
+  andou += Math.abs(dx) + Math.abs(dy);
+  if (multi) rol += dy * 2;
+  else { const g = 1.6 + Math.min(2.4, Math.hypot(dx, dy) / 8); ax += dx * g; ay += dy * g; }
+  if (andou > 6) descarrega(); else ax = ay = rol = 0;
+});
+pad.addEventListener('pointerup', e => {
+  if (!dedos.delete(e.pointerId) || dedos.size) return;
+  if (andou <= 6 && !multi){ vibra(); enviar({cmd: Date.now() - t0 > 500 ? 'cliquedir' : 'clique'}); }
+});
+pad.addEventListener('pointercancel', e => dedos.delete(e.pointerId));
+</script>
+</body>
+</html>
