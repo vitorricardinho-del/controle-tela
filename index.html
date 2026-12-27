@@ -30,6 +30,7 @@ svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2.2;stroke
 .redondo{width:48px;height:48px;border-radius:50%;padding:0}
 .power{background:var(--verm)}.power:active{background:#b32a21}
 .tv{width:112px;min-height:46px;font-size:18px;display:flex;align-items:center;justify-content:center;gap:10px}
+.tv span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}.tv .led{flex:none}.tv.nome{font-size:15px}
 .led{width:9px;height:9px;border-radius:50%;background:#4a1512}
 .led.ok{background:#3ddc6b}.led.envia{background:#ff5a4a;box-shadow:0 0 9px #ff5a4a}
 .tres{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
@@ -68,6 +69,8 @@ svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2.2;stroke
 .folha form{width:min(100%,360px);background:#f2f3f4;color:#1c1e20;border-radius:26px;padding:20px;display:grid;gap:10px}
 .folha h2{margin:0;font-size:19px}.folha p{margin:0;font-weight:400;line-height:1.4}
 .folha button{background:#dfe2e4;box-shadow:none;border-radius:14px;min-height:48px;font-size:16px}
+.folha form{max-height:calc(100dvh - 24px);overflow:auto}
+#lista{display:grid;gap:8px}#lista>div{display:flex;gap:8px}#lista>div>:first-child{flex:1;min-width:0}#lista>div>:last-child{width:52px}#lista .on{background:#1c1e20;color:#fff}#lista button{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;display:block;transform:none}
 .folha .forte{background:#1c1e20;color:#fff}.folha .perigo{background:var(--verm);color:#fff}
 input{font:inherit;font-size:18px;width:100%;padding:12px;border:2px solid #8b9296;border-radius:14px;background:#fff;color:#1c1e20;user-select:text;-webkit-user-select:text}
 #pin{font-size:28px;letter-spacing:.3em;text-align:center}
@@ -90,6 +93,7 @@ input{font:inherit;font-size:18px;width:100%;padding:12px;border:2px solid #8b92
  .controle button{min-height:0}
  .redondo{width:calc(var(--k)*56);height:calc(var(--k)*56)}
  .tv{width:calc(var(--k)*140);height:calc(var(--k)*54);font-size:calc(var(--k)*21);border-radius:calc(var(--k)*27)}
+ .tv.nome{width:calc(var(--k)*176);font-size:calc(var(--k)*17);padding:0 calc(var(--k)*14)}
  .tres{gap:calc(var(--k)*9)}
  .app{height:calc(var(--k)*44);font-size:calc(var(--k)*15);border-radius:calc(var(--k)*13)}
  .nav{height:auto;min-height:calc(var(--k)*236)}
@@ -119,7 +123,7 @@ input{font:inherit;font-size:18px;width:100%;padding:12px;border:2px solid #8b92
 <main class="controle">
  <div class="linha">
   <button class="redondo power" id="bPower" aria-label="Energia"><svg viewBox="0 0 24 24"><path d="M12 3v9M6.5 6.8a8 8 0 1 0 11 0"/></svg></button>
-  <button class="tv" data-cmd="tv" aria-label="Abrir a tela da TV"><i class="led" id="led"></i>TV</button>
+  <button class="tv" data-cmd="tv" aria-label="Abrir a tela da TV"><i class="led" id="led"></i><span id="tvNome">TV</span></button>
   <button class="redondo" data-cmd="mudo" aria-label="Mudo"><svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9zM17 9.5l5 5M22 9.5l-5 5"/></svg></button>
  </div>
 
@@ -181,11 +185,20 @@ input{font:inherit;font-size:18px;width:100%;padding:12px;border:2px solid #8b92
  <h2>Conectar ao PC</h2><p>Digite o PIN que aparece na janela do controle no computador.</p>
  <label id="lPc" hidden>Endereço do PC<input id="pc" inputmode="decimal" maxlength="40" autocomplete="off" placeholder="192.168.0.10"></label>
  <label>PIN<input id="pin" inputmode="numeric" maxlength="6" autocomplete="off"></label>
- <p class="erro" id="pinErro" role="alert"></p><button class="forte">Conectar</button>
+ <p class="erro" id="pinErro" role="alert"></p><button class="forte">Conectar</button><button type="button" id="bLista" hidden>Minhas TVs</button>
+</form></div>
+
+<div class="folha" id="fTvs" hidden><form>
+ <h2>Minhas TVs</h2>
+ <div id="lista"></div>
+ <button type="button" id="bNova">+ Adicionar outra TV</button>
+ <label id="lNome">Nome desta TV<input id="nomeTv" maxlength="24" autocomplete="off" placeholder="TV da Sala"></label>
+ <button class="forte" id="bNome">Salvar nome</button><button type="button" data-fecha>Fechar</button>
 </form></div>
 
 <div class="folha" id="fPower" hidden><form>
  <h2>Energia e tela</h2>
+ <button type="button" id="bTvs" data-fecha>Trocar de TV ou mudar o nome</button>
  <button type="button" id="bCheia" data-fecha></button>
  <button type="button" data-cmd="apagartela" data-fecha>Apagar a tela</button>
  <button type="button" data-cmd="bloquear" data-fecha>Bloquear</button>
@@ -227,7 +240,16 @@ try { pin = localStorage.getItem('pin') || ''; } catch {}
 // aberto de um site HTTPS: os comandos vao direto para o PC, pela rede de casa
 const SITE = location.protocol === 'https:';
 let pc = '';
-try { pc = localStorage.getItem('pc') || ''; } catch {}
+let tvs = [];                                      // [{pc, pin, nome}] guardadas so neste celular
+try { pc = localStorage.getItem('pc') || ''; tvs = JSON.parse(localStorage.getItem('tvs')) || []; } catch {}
+const mostraNome = nome => { $('tvNome').textContent = nome || 'TV'; $('tvNome').parentElement.classList.toggle('nome', !!nome); };
+function guardaTv(nome){
+  mostraNome(nome);
+  if (!SITE) return;
+  const t = tvs.find(t => t.pc === pc);
+  if (t) Object.assign(t, {pin, nome}); else tvs.push({pc, pin, nome});
+  try { localStorage.setItem('tvs', JSON.stringify(tvs)); } catch {}
+}
 const url = rota => SITE ? `http://${pc}:8765${rota}` : rota;
 const redeDeCasa = t => {
   const m = t.trim().match(/^(?:https?:\/\/)?(\d{1,3}(?:\.\d{1,3}){3})(?::8765)?\/?$/);
@@ -235,7 +257,7 @@ const redeDeCasa = t => {
 };
 let tAviso, tLed;
 function aviso(t){ $('aviso').textContent = t; $('aviso').hidden = false; clearTimeout(tAviso); tAviso = setTimeout(() => $('aviso').hidden = true, 3000); }
-function pedirPin(msg){ $('led').className = 'led'; $('pinErro').textContent = msg || ''; $('fPin').hidden = false; (SITE && !pc ? $('pc') : $('pin')).focus(); }
+function pedirPin(msg){ $('led').className = 'led'; $('pinErro').textContent = msg || ''; $('fPin').hidden = false; $('pc').value = pc; $('bLista').hidden = !tvs.length; (SITE && !pc ? $('pc') : $('pin')).focus(); }
 
 async function post(rota, dados){
   try {
@@ -254,8 +276,13 @@ async function enviar(dados){
   return s === 200;
 }
 async function entrar(){
-  const s = await post('/entrar');
-  if (s === 200){ $('led').className = 'led ok'; $('fPin').hidden = true; try { localStorage.setItem('pin', pin); if (SITE) localStorage.setItem('pc', pc); } catch {} }
+  const alvo = pc; let s = 0, nome = '';
+  try {
+    const r = await fetch(url('/entrar'), {method:'POST', headers:{'X-Pin':pin}, body:'{}'});
+    s = r.status; if (s === 200) nome = (await r.json().catch(() => ({}))).nome || '';
+  } catch {}
+  if (alvo !== pc) return;                         // trocou de TV enquanto esperava
+  if (s === 200){ $('led').className = 'led ok'; $('fPin').hidden = true; try { localStorage.setItem('pin', pin); if (SITE) localStorage.setItem('pc', pc); } catch {} guardaTv(nome); if (!nome) abreTvs(true); }
   else if (s === 0) pedirPin(SITE ? 'Sem conexão. Veja se o programa está aberto no PC, se você está no Wi-Fi de casa e se permitiu o acesso à rede local.' : 'Sem conexão com o PC. O programa está aberto?');
   else pedirPin(s === 429 ? 'Muitas tentativas. Espere 1 minuto.' : 'PIN errado.');
 }
@@ -264,7 +291,33 @@ $('fPin').querySelector('form').onsubmit = e => {
   if (SITE && !(pc = redeDeCasa($('pc').value))) return pedirPin('Confira o endereço do PC. Exemplo: 192.168.0.10');
   pin = $('pin').value.replace(/\D/g,'') || pin; $('pin').value = ''; entrar();
 };
-$('lPc').hidden = !SITE; $('pc').value = pc;
+$('lPc').hidden = !SITE;
+function abreTvs(semNome){
+  $('fPin').hidden = true; $('lista').hidden = $('bNova').hidden = !SITE;
+  $('lNome').hidden = $('bNome').hidden = !$('led').classList.contains('ok');
+  const atual = $('tvNome').textContent; $('nomeTv').value = semNome || atual === 'TV' ? '' : atual;
+  $('lista').replaceChildren(...tvs.map(t => {
+    const l = document.createElement('div'), b = document.createElement('button'), x = document.createElement('button');
+    b.type = x.type = 'button'; b.textContent = t.nome || t.pc; b.classList.toggle('on', t.pc === pc);
+    b.onclick = () => { $('fTvs').hidden = true; pc = t.pc; pin = t.pin; mostraNome(t.nome); $('led').className = 'led'; entrar(); };
+    x.textContent = '✕'; x.setAttribute('aria-label', 'Tirar da lista: ' + b.textContent); x.hidden = t.pc === pc;
+    x.onclick = () => { tvs = tvs.filter(o => o !== t); try { localStorage.setItem('tvs', JSON.stringify(tvs)); } catch {} l.remove(); };
+    l.append(b, x); return l;
+  }));
+  $('fTvs').hidden = false;
+}
+$('bTvs').onclick = () => abreTvs();
+$('bLista').onclick = () => abreTvs();
+$('bNova').onclick = () => { $('fTvs').hidden = true; pc = ''; pin = ''; pedirPin('Digite o endereço e o PIN que aparecem no outro PC.'); };
+$('fTvs').querySelector('form').onsubmit = async e => {
+  e.preventDefault(); const nome = $('nomeTv').value.trim(); if (!nome) return;
+  $('nomeTv').blur();
+  try {
+    const r = await fetch(url('/cmd'), {method:'POST', headers:{'X-Pin':pin,'Content-Type':'application/json'}, body:JSON.stringify({nome})});
+    if (!r.ok) throw 0;
+    guardaTv((await r.json()).nome); $('fTvs').hidden = true; aviso('Nome salvo');
+  } catch { aviso('Não consegui salvar o nome.'); }
+};
 pin && (pc || !SITE) ? entrar() : pedirPin();
 
 const vibra = () => navigator.vibrate && navigator.vibrate(12);
