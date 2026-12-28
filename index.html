@@ -257,7 +257,18 @@ const redeDeCasa = t => {
 };
 let tAviso, tLed;
 function aviso(t){ $('aviso').textContent = t; $('aviso').hidden = false; clearTimeout(tAviso); tAviso = setTimeout(() => $('aviso').hidden = true, 3000); }
-function pedirPin(msg){ $('led').className = 'led'; $('pinErro').textContent = msg || ''; $('fPin').hidden = false; $('pc').value = pc; $('bLista').hidden = !tvs.length; (SITE && !pc ? $('pc') : $('pin')).focus(); }
+// PIN e endereco ja aprovados antes: queda de conexao nao pede PIN, so tenta de novo
+let tVolta, tentativa = 0;
+const jaSalvo = () => {
+  if (!pin) return false;
+  if (SITE) return tvs.some(t => t.pc === pc && t.pin === pin);
+  try { return localStorage.getItem('pin') === pin; } catch { return false; }
+};
+function reconecta(ms = 3000){ clearTimeout(tVolta); tVolta = setTimeout(() => { if (!document.hidden) entrar(); }, ms); }
+document.addEventListener('visibilitychange', () => {
+  if (!document.hidden && $('fPin').hidden && !$('led').classList.contains('ok') && jaSalvo()) entrar();
+});
+function pedirPin(msg){ clearTimeout(tVolta); tentativa++; $('led').className = 'led'; $('pinErro').textContent = msg || ''; $('fPin').hidden = false; $('pc').value = pc; $('bLista').hidden = !tvs.length; (SITE && !pc ? $('pc') : $('pin')).focus(); }
 
 async function post(rota, dados){
   try {
@@ -271,18 +282,20 @@ async function enviar(dados){
   tLed = setTimeout(() => $('led').className = s === 200 ? 'led ok' : 'led', 90);
   if (s === 401) pedirPin('O PIN mudou. Digite de novo.');
   else if (s === 429) aviso('Muitas tentativas. Espere 1 minuto.');
-  else if (s === 0) aviso('Sem conexão com o PC.');
+  else if (s === 0){ aviso('Sem conexão com o PC. Reconectando…'); if (jaSalvo()) reconecta(); }
   else if (s !== 200) aviso('O Windows não aceitou esse comando agora.');
   return s === 200;
 }
 async function entrar(){
-  const alvo = pc; let s = 0, nome = '';
+  clearTimeout(tVolta);
+  const minha = ++tentativa, salvo = jaSalvo(); let s = 0, nome = '';
   try {
-    const r = await fetch(url('/entrar'), {method:'POST', headers:{'X-Pin':pin}, body:'{}'});
+    const r = await fetch(url('/entrar'), {method:'POST', headers:{'X-Pin':pin}, body:'{}', signal: salvo ? AbortSignal.timeout(8000) : undefined});
     s = r.status; if (s === 200) nome = (await r.json().catch(() => ({}))).nome || '';
   } catch {}
-  if (alvo !== pc) return;                         // trocou de TV enquanto esperava
-  if (s === 200){ $('led').className = 'led ok'; $('fPin').hidden = true; try { localStorage.setItem('pin', pin); if (SITE) localStorage.setItem('pc', pc); } catch {} guardaTv(nome); if (!nome) abreTvs(true); }
+  if (minha !== tentativa) return;                 // trocou de TV ou ja ha outra tentativa
+  if (s === 200){ $('led').className = 'led ok'; $('fPin').hidden = true; try { localStorage.setItem('pin', pin); if (SITE) localStorage.setItem('pc', pc); } catch {} guardaTv(nome); navigator.storage?.persist?.().catch(() => {}); if (!nome) abreTvs(true); }
+  else if (salvo && s !== 401){ $('led').className = 'led'; $('fPin').hidden = true; aviso(s === 429 ? 'Muitas tentativas. Tentando de novo…' : 'Procurando o PC… Veja se o programa está aberto nele.'); reconecta(s === 429 ? 15000 : 3000); }
   else if (s === 0) pedirPin(SITE ? 'Sem conexão. Veja se o programa está aberto no PC, se você está no Wi-Fi de casa e se permitiu o acesso à rede local.' : 'Sem conexão com o PC. O programa está aberto?');
   else pedirPin(s === 429 ? 'Muitas tentativas. Espere 1 minuto.' : 'PIN errado.');
 }
